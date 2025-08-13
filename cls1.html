@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css"
+    integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #111;
+    }
+
+    #bg-video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      min-width: 100%;
+      min-height: 100%;
+      object-fit: cover;
+      z-index: -1;
+    }
+
+    .score {
+      width: 400px;
+      height: 300px;
+      backdrop-filter: blur(5px);
+      color: aquamarine;
+      position: absolute;
+      top: 0;
+      right: 20px;
+    }
+
+
+    #player {
+      position: absolute;
+      bottom: 10px;
+      left: 57%;
+      width: 14%;
+      height: 30vh;
+    }
+
+    .alien {
+      position: absolute;
+      top: 0;
+      width: 180px;
+      height: 20vh;
+      left: 300px;
+    }
+
+    .bullet {
+      position: absolute;
+      width: 10px;
+      height: 20px;
+      background-color: yellow;
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body>
+  <video autoplay muted loop id="bg-video">
+    <source src="./img/nebula.1920x1080.mp4" type="video/mp4">
+  </video>
+
+  <div class="container" id="mainContainerr">
+    <!-- <img src="./img/image1.png" alt="" style="width: 80%;height: 100vh;"> -->
+    <img src="./img/plane-img.png" id="player">
+    <img src="./img/alien2.png" alt="" class="alien" id="alien">
+  </div>
+
+  <div class="container">
+    <div class="score">
+      <h1 class="text-center pt-3">SCORE</h1>
+      <h2 class="text-center" id="scoreDisplay">0</h2>
+      <h1 class="text-center pt-5">HIGH SCORE</h1>
+      <h2 class="text-center" id="highScoreDisplay">0</h2>
+    </div>
+  </div>
+
+  <div class="gameover-div" id="gameover"
+    style="background-color: rgb(0, 0, 0); height: 100vh; position: absolute;top: 0;width: 100%; display:none;">
+    <h1 class="text-center" style="color: red; padding-top: 250px;">GAME OVER</h1>
+    <button class="btn-primary d-flex" style="margin-left: 720px; margin-top: 30px;" id="restart"
+      onclick="restartGame()">RESTART</button>
+  </div>
+
+  <div id="gameStart" style="width: 100%; height: 100vh; position: absolute;top: 0; background-color: #111;">
+    <h1 class="text-center" style="color: red; padding-top: 250px;">CLICK TO START GAME</h1>
+    <button class="btn-primary d-flex" style="margin-left: 720px; margin-top: 30px;" id="start"
+      onclick="startGame()">START</button>
+  </div>
+
+  <script>
+    let highScore = 0;
+
+    function game() {
+      let player = document.getElementById('player');
+      let container = document.getElementById('mainContainerr');
+      let alien = document.getElementById('alien');
+      let scoreDisplay = document.getElementById('scoreDisplay');
+      let highScoreDisplay = document.getElementById('highScoreDisplay');
+      let score = 0;
+
+      let roads = [
+        { left: 31 },
+        { left: 44 },
+        { left: 57 }
+      ];
+      let currentRoad = 2;
+
+      let Road2 = [
+        { left: 31 },
+        { left: 44 },
+        { left: 57 }
+      ];
+
+      document.body.addEventListener('keydown', function (e) {
+        switch (e.keyCode) {
+          case 39: moveRight(); break;
+          case 37: moveLeft(); break;
+          case 32: fireBullet(); break;
+        }
+      });
+
+      function moveLeft() {
+        if (currentRoad > 0) {
+          currentRoad--;
+          player.style.left = roads[currentRoad].left + '%';
+        }
+      }
+
+      function moveRight() {
+        if (currentRoad < 2) {
+          currentRoad++;
+          player.style.left = roads[currentRoad].left + '%';
+        }
+      }
+
+      let alienTop = 0;
+      let alienRoad = 0;
+
+      let alienInterval = setInterval(() => {
+        if (alienTop === 0) {
+          alienRoad = Math.floor(Math.random() * 3);
+          alien.style.left = Road2[alienRoad].left + '%';
+        }
+
+        alienTop++;
+        alien.style.top = alienTop + '%';
+
+        if (alienTop >= 100) {
+          alienTop = 0;
+          alien.style.top = '0%';
+        }
+
+        // Game over if train hits player
+        if ((alienRoad === currentRoad) && (alienTop >= 50)) {
+          document.getElementById("gameover").style.display = "block";
+          clearInterval(alienInterval);
+          if (score > highScore) {
+            highScore = score;
+            highScoreDisplay.textContent = highScore;
+          }
+        }
+      }, 20);
+
+      function fireBullet() {
+        let bullet = document.createElement('div');
+        bullet.classList.add('bullet');
+        bullet.style.left = (player.offsetLeft + player.offsetWidth / 2 - 5) + 'px';
+        bullet.style.top = (player.offsetTop) + 'px';
+        container.appendChild(bullet);
+
+        let bulletInterval = setInterval(() => {
+          let top = parseInt(bullet.style.top);
+          bullet.style.top = (top - 10) + 'px';
+
+          if (top < 0) {
+            bullet.remove();
+            clearInterval(bulletInterval);
+            return;
+          }
+
+          const bulletRect = bullet.getBoundingClientRect();
+          const trainRect = alien.getBoundingClientRect();
+
+          if (
+            bulletRect.left < trainRect.right && bulletRect.right > trainRect.left && bulletRect.top < trainRect.bottom && bulletRect.bottom > trainRect.top
+          ) {
+            bullet.remove();
+            clearInterval(bulletInterval);
+            alienTop = 0;
+            alien.style.top = '0%';
+            score++;
+            scoreDisplay.textContent = score;
+          }
+        }, 20);
+      }
+    }
+
+    function restartGame() {
+      document.getElementById("gameover").style.display = "none";
+      game();
+    }
+
+    function startGame() {
+      document.getElementById("gameStart").style.display = "none";
+      game();
+    }
+  </script>
+</body>
+
+</html>
